@@ -1,4 +1,4 @@
-"""Builds profile/cards/projects.svg, the animated card in the README.
+"""Builds profile/cards/projects-v2.svg, the animated card in the README.
 
 The card is plain SVG with CSS animation, because a GitHub README cannot run
 JavaScript. The workflow in .github/workflows/contribution-card.yml runs this
@@ -14,7 +14,7 @@ import pathlib
 import sys
 import urllib.request
 
-OUT = pathlib.Path(__file__).parent / "cards" / "projects.svg"
+OUT = pathlib.Path(__file__).parent / "cards" / "projects-v2.svg"
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{
 contributionCalendar{totalContributions weeks{contributionDays{
 date contributionCount contributionLevel}}}}}}"""
@@ -49,8 +49,8 @@ def build(days, start, end, total):
           ("Tesla Chaalai 3D game","PyOpenGL, Dhaka traffic",GFX),
           ("Bashpo game store","Flask, SQLite, Tailwind CSS",APP),
           ("BridgeNet campus network","Cisco Packet Tracer, VLSM, RIPv2",SYS),
-          ("Job portal","Flutter, FastAPI, PostgreSQL",APP),
           ("Smart waste segregator","ESP32-CAM + Arduino",SYS),
+          ("Job portal","Flutter, FastAPI, PostgreSQL",APP),
           ("E-commerce delivery prediction","KNN, Naive Bayes, neural network",AI)]
     projects,sub,PC=zip(*work)
     # --- network ---
