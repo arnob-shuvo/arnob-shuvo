@@ -19,6 +19,7 @@ Computer Science & Engineering undergraduate at **BRAC University**, with intere
 [![HackerRank](https://img.shields.io/badge/HackerRank-shuvodatta__me-2EC866?style=for-the-badge&logo=hackerrank&logoColor=white)](https://www.hackerrank.com/shuvodatta_me)
 [![Facebook](https://img.shields.io/badge/Facebook-arnobshuvo.me-0866FF?style=for-the-badge&logo=facebook&logoColor=white)](https://www.facebook.com/arnobshuvo.me/)
 [![Instagram](https://img.shields.io/badge/Instagram-shuvodatta.me-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/shuvodatta.me/)
+[![YouTube](https://img.shields.io/badge/YouTube-Learn%20with%20Shuvo-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@arnob-shuvo)
 
 ---
 
