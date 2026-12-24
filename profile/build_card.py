@@ -48,8 +48,8 @@ def build(days, start, end, total):
           ("Bengali digit robustness","HOG + SVM, CNN, MobileNetV2",AI),
           ("Tesla Chaalai 3D game","PyOpenGL, Dhaka traffic",GFX),
           ("Bashpo game store","Flask, SQLite, Tailwind CSS",APP),
-          ("Job portal","Flutter, FastAPI, PostgreSQL",APP),
           ("BridgeNet campus network","Cisco Packet Tracer, VLSM, RIPv2",SYS),
+          ("Job portal","Flutter, FastAPI, PostgreSQL",APP),
           ("Smart waste segregator","ESP32-CAM + Arduino",SYS),
           ("E-commerce delivery prediction","KNN, Naive Bayes, neural network",AI)]
     projects,sub,PC=zip(*work)
