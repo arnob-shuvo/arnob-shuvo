@@ -1,4 +1,4 @@
-"""Builds profile/cards/room.svg, the small animated room at the top of the README.
+"""Builds profile/cards/room-v2.svg, the small animated room at the top of the README.
 
   window   the weather in Dhaka right now, with a morning, day, evening or night sky
   monitor  my latest commits in public repositories
@@ -18,7 +18,7 @@ import textwrap
 import urllib.request
 from xml.sax.saxutils import escape
 
-OUT = pathlib.Path(__file__).parent / "cards" / "room.svg"
+OUT = pathlib.Path(__file__).parent / "cards" / "room-v2.svg"
 SIGN = "SHUVO"
 CITY, LAT, LON = "Dhaka", 23.81, 90.41
 DHAKA = D.timezone(D.timedelta(hours=6))

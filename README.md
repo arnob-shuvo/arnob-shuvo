@@ -1,4 +1,4 @@
-<img src="profile/cards/room.svg" alt="My animated room: the window shows Dhaka's weather, the monitor scrolls my latest commits, each book is a language I use, and a cat sleeps on its cushion" width="100%">
+<img src="profile/cards/room-v2.svg" alt="My animated room: the window shows Dhaka's weather, the monitor scrolls my latest commits, each book is a language I use, and a cat sleeps on its cushion" width="100%">
 
 ## Hi, I'm Shuvo Datta 👋
 
