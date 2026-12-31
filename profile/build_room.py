@@ -58,6 +58,18 @@ def github(login):
     return sorted(commits, reverse=True)[:8], langs[:7]
 
 
+def haze():
+    """True when the air is full of fine dust, as on many winter days in Dhaka."""
+    try:
+        c = get("https://air-quality-api.open-meteo.com/v1/air-quality"
+                f"?latitude={LAT}&longitude={LON}&current=pm2_5")["current"]
+        print("pm2.5:", c["pm2_5"])
+        return c["pm2_5"] >= 125            # "very unhealthy" on the US scale
+    except Exception as e:
+        print("air quality:", e)
+        return False
+
+
 def weather():
     """Return (kind, temperature), or (None, None) if both services are down."""
     try:
@@ -146,8 +158,14 @@ def window(kind, temp, hour):
         o += [px(rnd.randint(9, 40), rnd.randint(13, 27), 1, 1, "#e8eeff",
                  f' class="tw" style="animation-delay:-{i*.7:.1f}s"') for i in range(13)]
         o.append(sprite(32, 15, [".mmm.", "mmmmm", "mmsmm", "mmmmm", ".mmm."], {"m": "#f3ecd0", "s": "#d8cfa9"}))
+        o.append('<g class="shoot">' + "".join(px(38+i*1.5, 14-i*.75, 1.5, .6, "#fff", f' opacity="{1-i*.18:.2f}"') for i in range(5)) + "</g>")
     elif not grey:
         top = 15 if phase == "day" else 25
+        cx, cy = 33.5*U, (top + 3.5)*U
+        o.append(f'<circle class="glow" cx="{cx}" cy="{cy}" r="34" fill="#fff0b0" style="transform-origin:{cx}px {cy}px"/>')
+        o.append(f'<g class="rays" style="transform-origin:{cx}px {cy}px">' + "".join(
+            f'<rect x="{cx-2.5}" y="{cy-34}" width="5" height="{11 if a % 60 else 7}" fill="#ffe08a" transform="rotate({a} {cx} {cy})"/>'
+            for a in range(0, 360, 30)) + "</g>")
         o.append(sprite(30, top, ["..yyy..", ".yyyyy.", "yyyyyyy", "yyyyyyy", "yyyyyyy", ".yyyyy.", "..yyy.."],
                         {"y": "#ffe08a" if phase == "day" else "#ffd27a"}))
     if kind and kind != "fog":
@@ -166,14 +184,20 @@ def window(kind, temp, hour):
         if phase in ("night", "dusk"):
             o += [px(x+a, 44-b, 1, 1, "#ffcf6b") for a in range(1, w-1, 2) for b in range(4, h, 2) if rnd.random() < .55]
     if kind in ("rain", "storm"):
-        drops = "".join(px(rnd.randint(8, 41), rnd.randint(-22, 42), .4, 2, "#a9d4f5") for _ in range(70))
+        spots = [(rnd.randint(8, 41), rnd.randint(-22, -1)) for _ in range(24)]
+        drops = "".join(px(x, y + k, .4, 2, "#a9d4f5") for x, y in spots for k in (0, 22, 44, 66))  # repeats, so the loop is seamless
         o.append(f'<g class="rain">{drops}</g>')
     if kind == "storm":
         o.append(px(8, 12, 34, 32, "#fff", ' class="flash"'))
+    if kind == "haze":                      # dusty veil with drifting specks
+        dust = "#6b5a4a" if phase == "night" else "#d9b98a"
+        o.append(px(8, 12, 34, 32, dust, ' opacity=".42"'))
+        o += [px(-10, y, 72, 5, dust, f' opacity=".4" class="fog" style="animation-delay:-{y/2}s"') for y in (24, 32, 38)]
+        o += [px(rnd.randint(8, 41), rnd.randint(14, 41), .6, .6, "#ffe9c4", f' class="dust" style="animation-delay:-{i*.5}s"') for i in range(22)]
     if kind == "fog":
         o += [px(-10, y, 72, 4, "#c6ced6", f' opacity=".45" class="fog" style="animation-delay:-{y/2}s"') for y in (21, 28, 34, 39)]
     o += ["</g>", px(24, 12, 1, 30, "#6b4526"), px(8, 27, 34, 1, "#6b4526"), px(4, 44, 42, 2, "#8a5c34"), px(4, 46, 42, 1, "#4b2f19")]
-    name = {"clear": "clear", "cloudy": "cloudy", "fog": "foggy", "rain": "rain", "storm": "thunder"}.get(kind)
+    name = {"clear": "clear", "cloudy": "cloudy", "fog": "foggy", "haze": "hazy", "rain": "rain", "storm": "thunder"}.get(kind)
     label = f"{CITY}, {temp}°C, {name}" if name else CITY
     o.append(f'<text x="{25*U}" y="{50.6*U}" text-anchor="middle" font-size="14" fill="#d5e3e6">{label}</text>')
     return "".join(o), label
@@ -273,6 +297,10 @@ def build(commits, langs, kind, temp, now):
 @keyframes rain{{to{{transform:translateY(110px)}}}}.rain{{animation:rain .7s linear infinite}}
 @keyframes flash{{0%,92%,95%,100%{{opacity:0}}93%,96%{{opacity:.7}}}}.flash{{opacity:0;animation:flash 9s linear infinite}}
 @keyframes fog{{50%{{transform:translateX(45px)}}}}.fog{{animation:fog 30s ease-in-out infinite}}
+@keyframes rays{{to{{transform:rotate(360deg)}}}}.rays{{animation:rays 40s linear infinite}}
+@keyframes glow{{50%{{transform:scale(1.3);opacity:.12}}}}.glow{{opacity:.35;animation:glow 5s ease-in-out infinite}}
+@keyframes shoot{{0%,90%{{opacity:0;transform:none}}91%{{opacity:1}}96%,100%{{opacity:0;transform:translate(-130px,65px)}}}}.shoot{{opacity:0;animation:shoot 12s linear infinite}}
+@keyframes dust{{0%{{opacity:0;transform:none}}50%{{opacity:.8}}100%{{opacity:0;transform:translate(30px,-12px)}}}}.dust{{opacity:0;animation:dust 7s linear infinite}}
 @keyframes led{{50%{{opacity:.25}}}}.led{{animation:led 2s steps(2) infinite}}
 @keyframes neon{{0%,40%,43%,100%{{opacity:1}}41.5%{{opacity:.55}}}}.neon{{filter:drop-shadow(0 0 7px #ff4fa0);animation:neon 11s linear infinite}}
 @keyframes steam{{0%{{opacity:0;transform:none}}40%{{opacity:.6}}100%{{opacity:0;transform:translateY(-16px)}}}}.steam{{opacity:0;animation:steam 2.6s linear infinite}}
@@ -289,6 +317,8 @@ if __name__ == "__main__":
     if not commits:
         raise SystemExit("no commits found")   # stop here, so the old room stays
     kind, temp = weather()
+    if kind in ("clear", "cloudy") and haze():
+        kind = "haze"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(build(commits, langs, kind, temp, D.datetime.now(DHAKA)), encoding="utf-8")
     print("room built:", kind, temp, langs, len(commits), "commits")
