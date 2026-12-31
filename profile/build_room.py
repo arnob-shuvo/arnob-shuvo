@@ -1,4 +1,4 @@
-"""Builds profile/cards/room.svg, the small pixel room at the top of the README.
+"""Builds profile/cards/room.svg, the small animated room at the top of the README.
 
   window   the weather in Dhaka right now, with a morning, day, evening or night sky
   monitor  my latest commits in public repositories
@@ -22,7 +22,6 @@ OUT = pathlib.Path(__file__).parent / "cards" / "room.svg"
 SIGN = "SHUVO"
 CITY, LAT, LON = "Dhaka", 23.81, 90.41
 DHAKA = D.timezone(D.timedelta(hours=6))
-U = 5                                   # one "pixel" of the room is 5 x 5
 BOOK = {"Jupyter Notebook": ("Jupyter", "#e8833a"), "Python": ("Python", "#3f7fb5"),
         "HTML": ("HTML", "#d9532f"), "Dart": ("Dart", "#1fa3a0"),
         "TypeScript": ("TypeScript", "#3566b8"), "JavaScript": ("JavaScript", "#d8b52c"),
@@ -95,111 +94,94 @@ def weather():
 
 
 # ---------- drawing ----------
-def px(x, y, w, h, c, more=""):
-    return f'<rect x="{x*U:g}" y="{y*U:g}" width="{w*U:g}" height="{h*U:g}" fill="{c}"{more}/>'
+def rect(x, y, w, h, c, r=0, more=""):
+    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r:g}" fill="{c}"{more}/>'
 
 
-def sprite(x, y, rows, pal, s=1):
-    """Draw rows of letters; each letter is a colour in `pal`, a dot is empty."""
-    out = []
-    for j, row in enumerate(rows):
-        i = 0
-        while i < len(row):
-            k = i
-            while k < len(row) and row[k] == row[i]:
-                k += 1
-            if row[i] != ".":
-                out.append(px(x + i*s, y + j*s, (k-i)*s, s, pal[row[i]]))
-            i = k
-    return "".join(out)
+def circle(x, y, r, c, more=""):
+    return f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{c}"{more}/>'
 
 
-FONT = {"S": "01111 10000 10000 01110 00001 00001 11110", "H": "10001 10001 10001 11111 10001 10001 10001",
-        "U": "10001 10001 10001 10001 10001 10001 01110", "V": "10001 10001 10001 10001 10001 01010 00100",
-        "O": "01110 10001 10001 10001 10001 10001 01110"}
-CAT = ["......g...g..............",
-       ".....ggg.ggg.ggggggg.....",
-       ".....ggggggggggdggdggg...",
-       "....gggdgdggggggdggdggg..",
-       "....gkkgggkkggggdggdgggg.",
-       "....ggwwpwwggggggdggdggg.",
-       ".....gwwwwwgggggggggggggg",
-       "...wwwgggggggggggggggggdd",
-       "..wwwwggddggddggddggddgg.",
-       "...wwgggddggddggddggddg.."]
-RICKSHAW = ["........rrrrrr..",
-            ".......ryryryrr.",
-            ".......rrrrrrrr.",
-            "..s....t....rrr.",
-            ".sss...t....bbb.",
-            "..s....tbbbbbbb.",
-            "..ssssstyyyyyyy.",
-            ".kk.s..tggggkkg.",
-            "k..ksssssssk..k.",
-            "k..k.......k..k.",
-            ".kk.........kk.."]
+def path(d, c="none", stroke=None, w=2, more=""):
+    s = f' stroke="{stroke}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"' if stroke else ""
+    return f'<path d="{d}" fill="{c}"{s}{more}/>'
+
+
+def gradient(name, stops, across=False):
+    end = 'x2="1" y2="0"' if across else 'x2="0" y2="1"'
+    n = len(stops) - 1
+    return (f'<linearGradient id="{name}" x1="0" y1="0" {end}>'
+            + "".join(f'<stop offset="{i/n:.2f}" stop-color="{c}"/>' for i, c in enumerate(stops)) + "</linearGradient>")
+
+
+LETTERS = {"S": "M24 7C20-1 3 0 3 9.5C3 20 24 15 24 26.5C24 37 6 38 2 29", "H": "M3 1V35M23 1V35M3 18H23",
+           "U": "M3 1V22C3 39 23 39 23 22V1", "V": "M2 1L13 35L24 1", "O": "M13 1C-2 1-2 35 13 35C28 35 28 1 13 1Z"}
 
 
 def window(kind, temp, hour):
     phase = ("night" if hour < 5 or hour >= 19 else "dawn" if hour < 7
              else "dusk" if hour >= 17 else "day")
-    sky = {"night": ["#0b1430", "#101c40", "#172750", "#20335f"],
-           "dawn": ["#4a5a94", "#8d7aa8", "#d99a9b", "#f4c28d"],
-           "day": ["#4b9fd6", "#64b0df", "#83c2e7", "#a6d5ee"],
-           "dusk": ["#3b2f68", "#7d3f78", "#cb5f62", "#f0964f"]}[phase]
+    night = phase == "night"
+    sky = {"night": ["#0a1230", "#16255a", "#2b4080"], "dawn": ["#4a5a94", "#c98fa0", "#f9cf97"],
+           "day": ["#3a93d4", "#7cc0ea", "#c4e6f7"], "dusk": ["#35296a", "#c0526a", "#f9a350"]}[phase]
     grey = kind in ("cloudy", "rain", "storm", "fog")
     if grey:
-        sky = (["#141a28", "#1a2231", "#222b3b", "#2a3445"] if phase == "night"
-               else ["#6d7c8c", "#7f8d9b", "#929fab", "#a5b0ba"])
-    o = [px(6, 10, 38, 34, "#6b4526"), px(6, 10, 38, 1, "#8a5c34"), '<g clip-path="url(#win)">']
-    o += [px(8, 12 + i*8, 34, 8, c) for i, c in enumerate(sky)]
+        sky = ["#121826", "#1f2939", "#2f3b4e"] if night else ["#66768a", "#8c9aa8", "#b6c0c9"]
+    o = ["<defs>" + gradient("sky", sky) + "</defs>", rect(28, 49, 194, 182, "url(#wood)", 7),
+         '<g clip-path="url(#win)">', rect(40, 60, 170, 160, "url(#sky)")]
     rnd = random.Random(7)
-    if phase == "night" and not grey:
-        o += [px(rnd.randint(9, 40), rnd.randint(13, 27), 1, 1, "#e8eeff",
-                 f' class="tw" style="animation-delay:-{i*.7:.1f}s"') for i in range(13)]
-        o.append(sprite(32, 15, [".mmm.", "mmmmm", "mmsmm", "mmmmm", ".mmm."], {"m": "#f3ecd0", "s": "#d8cfa9"}))
-        o.append('<g class="shoot">' + "".join(px(38+i*1.5, 14-i*.75, 1.5, .6, "#fff", f' opacity="{1-i*.18:.2f}"') for i in range(5)) + "</g>")
+    if night and not grey:
+        o += [circle(rnd.randint(46, 204), rnd.randint(64, 142), rnd.choice([.9, 1.2, 1.7]), "#eef2ff",
+                     f' class="tw" style="animation-delay:-{i*.7:.1f}s"') for i in range(20)]
+        o += [circle(170, 92, 24, "#f3ecd0", ' opacity=".13"'), circle(170, 92, 15, "#f6efd6"), circle(165, 88, 3, "#ddd3ae"),
+              circle(175, 95, 4, "#ddd3ae"), circle(168, 99, 2, "#ddd3ae")]
+        o.append('<g class="shoot">' + path("M192 68L212 58", stroke="#fff", w=2) + "</g>")
     elif not grey:
-        top = 15 if phase == "day" else 25
-        cx, cy = 33.5*U, (top + 3.5)*U
-        o.append(f'<circle class="glow" cx="{cx}" cy="{cy}" r="34" fill="#fff0b0" style="transform-origin:{cx}px {cy}px"/>')
-        o.append(f'<g class="rays" style="transform-origin:{cx}px {cy}px">' + "".join(
-            f'<rect x="{cx-2.5}" y="{cy-34}" width="5" height="{11 if a % 60 else 7}" fill="#ffe08a" transform="rotate({a} {cx} {cy})"/>'
-            for a in range(0, 360, 30)) + "</g>")
-        o.append(sprite(30, top, ["..yyy..", ".yyyyy.", "yyyyyyy", "yyyyyyy", "yyyyyyy", ".yyyyy.", "..yyy.."],
-                        {"y": "#ffe08a" if phase == "day" else "#ffd27a"}))
+        cx, cy = (168, 96) if phase == "day" else (168, 142)
+        at = f' style="transform-origin:{cx}px {cy}px"'
+        o.append(circle(cx, cy, 34, "#fff0b0", ' class="glow"' + at))
+        o.append(f'<g class="rays"{at} stroke="#ffe08a" stroke-width="3.5" stroke-linecap="round">' + "".join(
+            f'<path d="M{cx} {cy-24}v{-9 if a % 60 else -6}" transform="rotate({a} {cx} {cy})"/>' for a in range(0, 360, 30)) + "</g>")
+        o.append(circle(cx, cy, 17, "#ffdf80"))
     if kind and kind != "fog":
-        c = ("#3b465a" if phase == "night" else "#c9d1d9") if grey else ("#2c3d6b" if phase == "night" else "#f4f8fb")
-        shape = ["...ccccc.....", ".cccccccccc..", "ccccccccccccc"]
-        for i, (y, t) in enumerate([(15, 60), (20, 84), (13, 72), (18, 96)][:4 if grey else 1]):
+        c = ("#46526a" if night else "#dfe5ea") if grey else ("#35487c" if night else "#ffffff")
+        cloud = "M12 30C-3 30-2 13 12 14C13 1 34-3 39 9C50 2 62 12 57 20C68 21 66 30 57 30Z"
+        for i, (y, t, z) in enumerate([(72, 60, 1), (98, 84, .8), (64, 72, .7), (86, 96, 1.1)][:4 if grey else 1]):
             o.append(f'<g class="cl" style="animation-duration:{t}s;animation-delay:-{t*(.25+i*.22):.0f}s">'
-                     + sprite(0, y, shape, {"c": c}) + "</g>")
+                     f'<path transform="translate(0 {y}) scale({z})" d="{cloud}" fill="{c}" opacity="{.85 if night else .94}"/></g>')
     # the city
-    far = "#16233f" if phase == "night" else "#5d6f86"
-    near = "#0a1226" if phase == "night" else "#3b4a5f"
-    for x, w, h in [(8, 6, 11), (14, 5, 15), (21, 6, 12), (28, 4, 17), (33, 9, 10)]:
-        o.append(px(x, 44-h, w, h, far))
-    for x, w, h in [(8, 4, 6), (12, 6, 9), (19, 4, 7), (24, 7, 10), (32, 5, 6), (37, 5, 9)]:
-        o.append(px(x, 44-h, w, h, near))
+    far, near = ("#1a2a52", "#0b1430") if night else ("#8294aa", "#4b5c74")
+    if phase == "dusk" and not grey:
+        far, near = "#7a4668", "#3b2a4c"
+    for x, w, h in [(40, 30, 55), (70, 25, 75), (104, 30, 60), (140, 20, 85), (164, 46, 50)]:
+        o.append(rect(x, 220-h, w, h+5, far, 2))
+    o.append(path("M150 136V122", stroke=far, w=2))
+    for x, w, h in [(38, 24, 32), (60, 32, 46), (94, 22, 36), (118, 36, 52), (156, 28, 32), (185, 28, 44)]:
+        o.append(rect(x, 220-h, w, h+5, near, 2))
         if phase in ("night", "dusk"):
-            o += [px(x+a, 44-b, 1, 1, "#ffcf6b") for a in range(1, w-1, 2) for b in range(4, h, 2) if rnd.random() < .55]
+            o += [rect(x+a, 220-b, 4, 5, "#ffcf6b", 1) for a in range(5, w-6, 9) for b in range(12, h-4, 10) if rnd.random() < .55]
     if kind in ("rain", "storm"):
-        spots = [(rnd.randint(8, 41), rnd.randint(-22, -1)) for _ in range(24)]
-        drops = "".join(px(x, y + k, .4, 2, "#a9d4f5") for x, y in spots for k in (0, 22, 44, 66))  # repeats, so the loop is seamless
-        o.append(f'<g class="rain">{drops}</g>')
+        spots = [(rnd.randint(42, 216), rnd.randint(-110, -6)) for _ in range(26)]
+        drops = "".join(f"M{x} {y+k}l-2 11" for x, y in spots for k in (0, 110, 220, 330))  # repeats, so the loop is seamless
+        o.append('<g class="rain">' + path(drops, stroke="#b9defa", w=1.6, more=' opacity=".8"') + "</g>")
     if kind == "storm":
-        o.append(px(8, 12, 34, 32, "#fff", ' class="flash"'))
-    if kind == "haze":                      # dusty veil with drifting specks
-        dust = "#6b5a4a" if phase == "night" else "#d9b98a"
-        o.append(px(8, 12, 34, 32, dust, ' opacity=".42"'))
-        o += [px(-10, y, 72, 5, dust, f' opacity=".4" class="fog" style="animation-delay:-{y/2}s"') for y in (24, 32, 38)]
-        o += [px(rnd.randint(8, 41), rnd.randint(14, 41), .6, .6, "#ffe9c4", f' class="dust" style="animation-delay:-{i*.5}s"') for i in range(22)]
-    if kind == "fog":
-        o += [px(-10, y, 72, 4, "#c6ced6", f' opacity=".45" class="fog" style="animation-delay:-{y/2}s"') for y in (21, 28, 34, 39)]
-    o += ["</g>", px(24, 12, 1, 30, "#6b4526"), px(8, 27, 34, 1, "#6b4526"), px(4, 44, 42, 2, "#8a5c34"), px(4, 46, 42, 1, "#4b2f19")]
+        o.append('<g class="flash">' + rect(40, 60, 170, 160, "#fff", 0, ' opacity=".55"')
+                 + path("M104 78L90 116H102L94 148L120 106H107L116 78Z", "#fff2a8") + "</g>")
+    if kind in ("fog", "haze"):
+        c, a = ("#dbe2e8", .5) if kind == "fog" else ("#6b5a4a" if night else "#dcb983", .42)
+        if night and kind == "fog":
+            c = "#8996a8"
+        o.append(rect(40, 60, 170, 160, c, 0, f' opacity="{a*.75:.2f}"'))
+        o += [f'<ellipse cx="125" cy="{y}" rx="150" ry="13" fill="{c}" opacity="{a}" class="fog" style="animation-delay:-{i*7}s"/>'
+              for i, y in enumerate((118, 150, 180, 206))]
+    if kind == "haze":                      # drifting specks of dust
+        o += [circle(rnd.randint(42, 200), rnd.randint(75, 212), 1.5, "#fff0d2", f' class="dust" style="animation-delay:-{i*.5}s"') for i in range(22)]
+    o += [path("M52 60H86L48 142H40V84Z", "#fff", more=' opacity=".07"'), "</g>",
+          rect(122, 60, 6, 160, "url(#wood)"), rect(40, 135, 170, 6, "url(#wood)"),
+          rect(18, 219, 214, 13, "url(#wood)", 5), rect(24, 232, 202, 4, "#000", 2, ' opacity=".22"')]
     name = {"clear": "clear", "cloudy": "cloudy", "fog": "foggy", "haze": "hazy", "rain": "rain", "storm": "thunder"}.get(kind)
     label = f"{CITY}, {temp}°C, {name}" if name else CITY
-    o.append(f'<text x="{25*U}" y="{50.6*U}" text-anchor="middle" font-size="14" fill="#d5e3e6">{label}</text>')
+    o.append(f'<text x="125" y="256" text-anchor="middle" font-size="16" font-weight="600" fill="#e3eef0">{label}</text>')
     return "".join(o), label
 
 
@@ -213,101 +195,140 @@ def monitor(commits):
         day = D.datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone(DHAKA)
         y = 108 + i*line
         rows.append(f'<text x="293" y="{y}" font-size="12" fill="#56d3e8">{cut(repo, 28)}</text>'
-                    f'<text x="547" y="{y}" font-size="12" fill="#7f97a3" text-anchor="end">{day:%b} {day.day}</text>'
-                    "".join(f'<text x="293" y="{y+18+k*17}" font-size="13" fill="#e2f1f3">{t}</text>'
+                    f'<text x="547" y="{y}" font-size="12" fill="#8ba3af" text-anchor="end">{day:%b} {day.day}</text>'
+                    + "".join(f'<text x="293" y="{y+18+k*17}" font-size="13" fill="#e9f6f8">{t}</text>'
                               for k, t in enumerate(two_lines(title))))
     n = len(commits)
     stops = "".join(f"{100*i/n:.2f}%,{100*(i+.8)/n:.2f}%{{transform:translateY({-i*line}px)}}" for i in range(n))
     css = f"@keyframes scr{{{stops}100%{{transform:translateY({-n*line}px)}}}}.scr{{animation:scr {n*3}s ease-in-out infinite}}"
-    return css, (px(55, 16, 58, 32, "#0a0f14") + px(55, 16, 58, 1, "#2c3a44") + px(57, 18, 54, 27, "#0d222b")
+    return css, (path("M400 236H440L446 258H394Z", "#1a242b") + rect(374, 254, 92, 6, "#2c3a44", 3)
+                 + rect(273, 78, 294, 162, "#0a0f14", 11) + rect(274, 79, 292, 160, "none", 10, ' stroke="#3b4c57" stroke-width="1.5"')
+                 + rect(283, 88, 274, 139, "url(#screen)", 5)
                  + f'<g clip-path="url(#scrn)"><g class="scr" font-family="ui-monospace,Consolas,Menlo,monospace">{"".join(rows)}</g></g>'
-                 + px(83, 46, 2, 1, "#56d364", ' class="led"') + px(80, 48, 8, 3, "#141c22") + px(75, 51, 18, 1, "#2c3a44"))
+                 + circle(420, 233, 2.4, "#56d364", ' class="led"'))
+
+
+def leaves(x, y, size, angles):
+    """A bunch of leaves growing from (x, y)."""
+    return "".join(f'<path transform="translate({x} {y}) rotate({a}) scale({size*k:.2f})" d="M0 0C-9-14-8-34 0-46C8-34 9-14 0 0Z" fill="{c}"/>'
+                   for a, k, c in angles)
 
 
 def shelf(langs):
-    o = [px(125, 41, 38, 2, "#8a5c34"), px(125, 43, 38, 1, "#4b2f19"), px(125, 59, 38, 2, "#8a5c34"), px(125, 61, 38, 1, "#4b2f19")]
-    x = 127
+    o = []
+    for y in (205, 295):
+        o += [rect(625, y, 190, 10, "url(#wood)", 3), rect(632, y+10, 176, 5, "#000", 2, ' opacity=".2"')]
+    x = 636
     for i, lang in enumerate(langs):
         name, col = BOOK.get(lang, (lang[:10], SPARE[i % len(SPARE)]))
-        h = [17, 16, 17.6, 16.4][i % 4]
-        o += [px(x, 41-h, 4.4, h, col), px(x, 41-h, .6, h, "#fff", ' opacity=".22"'),
-              px(x, 41-h+1, 4.4, .5, "#fff", ' opacity=".55"'), px(x, 39.5, 4.4, .5, "#fff", ' opacity=".55"'),
-              f'<text transform="translate({(x+3.35)*U:.1f} {39*U}) rotate(-90)" font-size="12" font-weight="700" fill="#fff">{escape(name)}</text>']
-        x += 4.8
-    o.append(sprite(128, 48, RICKSHAW, {"r": "#d8344f", "y": "#f6c544", "b": "#2f8f5b", "g": "#2a5fa8",
-                                        "s": "#aebcc4", "t": "#d9a066", "k": "#11181d"}))
+        h = [86, 80, 89, 82][i % 4]
+        o += [rect(x, 205-h, 23, h, col, 3), rect(x+2, 207-h, 3, h-4, "#fff", 1.5, ' opacity=".25"'),
+              rect(x, 211-h, 23, 2, "#fff", 0, ' opacity=".6"'), rect(x, 197, 23, 2, "#fff", 0, ' opacity=".6"'),
+              f'<text transform="translate({x+16.5:g} 193) rotate(-90)" font-size="12" font-weight="700" fill="#fff">{escape(name)}</text>']
+        x += 24.5
+    # a rickshaw
+    ink = "#b9c7cf"
+    for wx in (650, 702):
+        o += [circle(wx, 283, 11, "none", ' stroke="#10181d" stroke-width="3"'), circle(wx, 283, 2, ink),
+              path("".join(f"M{wx} 283l{a} {b}" for a, b in ((9, 0), (-9, 0), (0, 9), (0, -9), (6, 6), (-6, -6), (6, -6), (-6, 6))), stroke="#7d8c95", w=.8)]
+    o += [path("M650 283L656 256M651 259L661 254M656 262L672 281H702M672 281L669 262M657 264L669 266", stroke=ink, w=2.4),
+          rect(663, 258, 13, 4, "#10181d", 2), path("M682 262H715L711 277H684Z", "#2f8f5b"), path("M683 269H713", stroke="#f6c544", w=2.5),
+          rect(682, 256, 32, 7, "#2a5fa8", 3), path("M683 246C682 232 696 226 707 229C718 233 720 247 716 260H708C710 251 706 246 698 246Z", "#d8344f"),
+          path("M687 243C689 236 697 232 705 234M712 256C714 247 713 240 709 236", stroke="#f6c544", w=1.8)]
     # little plant
-    o.append(sprite(150, 50, ["..l..l..", "l.ll.ll.", ".lldll.l", "..ldlll.", "...dd...", ".pppppp.", ".pppppp.", "..pppp..", "..pppp.."],
-                    {"l": "#4fae62", "d": "#2f7d45", "p": "#c9693f"}))
+    o += [leaves(767, 277, .62, [(-62, .8, "#3c9153"), (62, .8, "#3c9153"), (-34, 1, "#4fae62"), (34, 1, "#4fae62"), (0, 1.1, "#66c578")]),
+          path("M753 275H781L777 295H757Z", "#c9693f"), rect(750, 272, 34, 6, "#dc7d50", 3)]
     return "".join(o)
 
 
 def retina():
     """A framed fundus photo, because my thesis is about diabetic retinopathy."""
-    o = [px(136, 3, 16, 16, "#c79a4b"), px(137, 4, 14, 14, "#0b0b0d")]
-    o.append(sprite(138, 5, ["...oooooo...", ".oooOOOOooo.", ".oovOOOOOoo.", "ooOOvOOOvvoo", "oOOOOvvvOOoo", "oOOdOOYYOOOo",
-                             "oOOOOOYYvOOo", "oOOOOvOOOvoo", "ooOOvOOOOOvo", ".oovOOhOOoo.", ".oooOOOOooo.", "...oooooo..."],
-                    {"o": "#a83f1c", "O": "#d2602a", "v": "#7a1414", "Y": "#ffe6a0", "d": "#8f3115", "h": "#fff1b8"}))
-    return "".join(o)
+    vein = "M738 53C730 43 718 36 704 38M738 53C731 65 719 73 705 71M738 54C746 45 747 36 744 29M738 56C746 63 747 72 743 80M722 41C716 34 712 32 708 31M721 68C715 75 713 77 709 78"
+    return (rect(683, 18, 80, 80, "#000", 4, ' opacity=".25"') + rect(680, 14, 80, 80, "#c79a4b", 5) + rect(686, 20, 68, 68, "#08080a", 3)
+            + circle(720, 54, 31, "url(#eye)") + f'<g clip-path="url(#disc)">{path(vein, stroke="#8a1a17", w=1.7)}</g>'
+            + circle(738, 54, 5.5, "#ffe9ae") + circle(711, 55, 5, "#6e210f", ' opacity=".6"')
+            + "".join(circle(x, y, r, "#fff0b0") for x, y, r in ((705, 46, 1.3), (716, 64, 1.5), (721, 60, 1), (701, 61, 1)))
+            + path("M686 34L704 20H718L686 46Z", "#fff", more=' opacity=".1"'))
+
+
+def cat():
+    fur, dark, lines = "#949ca6", "#666e78", "#23282d"
+    return ('<g class="cat">' + path("M684 386C676 352 712 332 746 334C784 336 804 362 794 386Z", fur)
+            + path("M740 335C737 343 738 349 741 354M756 336C754 345 756 352 760 357M772 342C771 350 774 357 778 361", stroke=dark, w=4.5)
+            + path("M792 376C796 392 760 390 722 387", stroke=dark, w=13) + path("M790 375C792 388 760 387 732 385", stroke=fur, w=9)
+            + path("M724 386.5C720 386 717 386 713 385", stroke="#f4f4f1", w=11)
+            + path("M680 356L679 336L696 345ZM708 344L724 334L724 355Z", fur, fur, 4) + path("M683 350L682.5 341L691 346ZM712 346L720 341L720 351Z", "#f0a3b0")
+            + '<ellipse cx="702" cy="363" rx="25" ry="20" fill="' + fur + '"/>' + path("M697 345V351M702 344V351M707 345V351", stroke=dark, w=2.6)
+            + '<ellipse cx="701" cy="372" rx="12" ry="8.5" fill="#f4f4f1"/>'
+            + path("M686 361C688 365 693 365 695 361M708 361C710 365 715 365 717 361", stroke=lines, w=2)
+            + path("M698.5 367H704L701.2 370.5Z", "#ee8398", "#ee8398", 1) + path("M701.2 371C701 374.5 697 375 696 373M701.2 371C701.5 374.5 705.5 375 706.5 373", stroke=lines, w=1.3)
+            + path("M688 370L675 368M688 373L676 375M714 370L727 368M714 373L726 375", stroke="#e6eaee", w=1) + "</g>")
 
 
 def build(commits, langs, kind, temp, now):
     view, label = window(kind, temp, now.hour)
     css, screen = monitor(commits)
-    o = [px(0, 0, 168, 64, "#17414a")]
-    o += [px(x, 0, 1, 62, "#1b4a54") for x in range(4, 168, 12)]                       # wallpaper
-    o += [px(0, 62, 168, 2, "#0f2c33"), px(0, 64, 168, 24, "#7a4d2b")]                 # skirting, floor
-    for j, y in enumerate(range(64, 88, 6)):
-        o.append(px(0, y, 168, .6, "#5f3a1f"))
-        o += [px(x, y, .6, 6, "#5f3a1f") for x in range(10 + 17*(j % 2), 168, 34)]
-    o.append(view)
+    o = [rect(0, 0, 840, 325, "url(#wall)")]
+    o += [rect(x, 0, 3, 312, "#fff", 0, ' opacity=".035"') for x in range(20, 840, 40)]          # wallpaper
+    o += [rect(0, 320, 840, 120, "url(#floor)"), rect(0, 309, 840, 12, "#0f3038"), rect(0, 309, 840, 1.5, "#2d636d"), rect(0, 321, 840, 5, "#000", 0, ' opacity=".18"')]
+    seams = "".join(f"M0 {y}H840" for y in (346, 376, 408)) + "".join(
+        f"M{x} {y}V{y2}" for j, (y, y2) in enumerate(((321, 346), (346, 376), (376, 408), (408, 440))) for x in range(60 + 95*(j % 2), 840, 190))
+    o += [path(seams, stroke="#4f2f18", w=1.5, more=' opacity=".7"'), view]
     # name in lights
-    o.append('<g class="neon">')
-    x = 84 - (len(SIGN)*6 - 1) / 2
-    for ch in SIGN:
-        rows = FONT[ch].replace("0", ".").split()
-        o.append(sprite(x, 5, rows, {"1": "#ff9ecb"}))
-        x += 6
-    o.append("</g>")
+    word = "".join(f'<path transform="translate({420 - (len(SIGN)*38-12)/2 + i*38:g} 22)" d="{LETTERS[ch]}"/>' for i, ch in enumerate(SIGN))
+    o.append('<g class="neon" fill="none" stroke-linecap="round" stroke-linejoin="round">' + "".join(
+        f'<g stroke="{c}" stroke-width="{w}" opacity="{a}">{word}</g>' for c, w, a in
+        (("#ff4fa0", 18, .08), ("#ff4fa0", 12, .14), ("#ff5fa8", 7, .55), ("#ffe3f0", 3, 1))) + "</g>")
     o += [retina(), shelf(langs)]
-    # rug, then desk
-    o += [px(46, 75, 76, 10, "#a33a4a"), px(48, 76, 72, 8, "#c9586a"), px(51, 78, 66, 4, "#a33a4a")]
-    o += [px(t, 79, 2, 2, "#f2c879") for t in range(54, 116, 6)]
-    o += [px(50, 55, 3, 23, "#5b3820"), px(115, 55, 3, 23, "#5b3820"), px(98, 55, 17, 14, "#6f4628"),
-          px(99, 57, 15, 5, "#855634"), px(99, 63, 15, 5, "#855634"), px(105, 59, 3, 1, "#e0b45c"), px(105, 65, 3, 1, "#e0b45c"),
-          px(47, 52, 74, 2, "#a06a3c"), px(47, 54, 74, 1, "#5b3820"), screen]
-    o += [px(56, 62, 11, 15, "#10181d"), px(57, 63, 9, 13, "#1b272e"), px(59, 65, 1, 1, "#22c1dc", ' class="led"'), px(59, 67, 5, .6, "#0a0f14"), px(59, 69, 5, .6, "#0a0f14")]
-    o.append(sprite(115, 48, ["cccc.", "cccccc", "cccc.c", "ccccc."], {"c": "#e9eef0"}))  # cha
-    o += [px(116 + i*1.6, 44 - i % 2, .7, 2.4, "#fff", f' class="steam" style="animation-delay:-{i*1.3}s"') for i in range(2)]
+    # rug
+    o += [f'<ellipse cx="420" cy="{y}" rx="{rx}" ry="{ry}" fill="{c}"/>' for y, rx, ry, c in
+          ((404, 198, 28, "#3a2010"), (401, 198, 28, "#a5384a"), (401, 184, 24, "#f2c879"), (401, 180, 23, "#c9546a"), (401, 146, 16, "#a5384a"))]
+    # desk
+    o += ['<circle cx="420" cy="160" r="230" fill="url(#lit)"/>',
+          path("M250 270H268L264 392H254ZM572 270H590L586 392H576Z", "#5b3820"), rect(488, 270, 88, 76, "#6f4628", 4)]
+    for y in (277, 311):
+        o += [rect(494, y, 76, 29, "#8a5a37", 4), rect(521, y+12, 22, 5, "#e8bd66", 2.5)]
+    o += [rect(235, 259, 370, 13, "url(#wood)", 5), rect(246, 272, 348, 5, "#000", 2, ' opacity=".25"'), screen]
+    # computer
+    o += [rect(282, 306, 56, 84, "#10181d", 6), rect(287, 311, 46, 74, "#1d2a32", 4), circle(310, 340, 15, "#0c1317"),
+          circle(310, 340, 13, "none", ' stroke="#22c1dc" stroke-width="2" class="led"'),
+          path("".join(f"M310 340L{310+a} {340+b}" for a, b in ((0, -9), (8, 5), (-8, 5))), stroke="#3a4c57", w=3.5), circle(310, 340, 3, "#3a4c57"),
+          path("M296 368H324M296 375H324", stroke="#0c1317", w=2.5)]
+    # tea
+    o += [circle(597, 246, 6, "none", ' stroke="#e9eef0" stroke-width="3.5"'), path("M572 236H597V250C597 256 593 259 589 259H580C576 259 572 256 572 250Z", "#f1f4f5"),
+          '<ellipse cx="584.5" cy="236.5" rx="12.5" ry="3" fill="#a8602c"/>', path("M577 249H592", stroke="#d8344f", w=2)]
+    o += [path(f"M{x} 230C{x-5} 224 {x+5} 219 {x} 212", stroke="#fff", w=2, more=f' class="steam" style="animation-delay:-{i*1.3}s"') for i, x in enumerate((580, 589))]
     # floor plant under the window
-    o.append(sprite(14, 53, ["......l......", "..l..ll..l...", "..ll.ld.ll.l.", "l..lldl.l.ll.", "ll.ldlldlll..", ".lldldldll.ll",
-                             "..lldddll.ll.", "ll..ldldlll..", ".lll.dd.l....", "...lldll.....", ".....dd......", "...ppppppp...", "...qqqqqqq...",
-                             "...ppppppp...", "....ppppp....", "....ppppp....", "....ppppp...."],
-                    {"l": "#4fae62", "d": "#2f7d45", "p": "#e3d5b8", "q": "#b9a884"}))
+    o += ['<ellipse cx="103" cy="352" rx="34" ry="5" fill="#000" opacity=".25"/>',
+          leaves(102, 326, 1, [(-78, .85, "#2f7d45"), (78, .85, "#2f7d45"), (-52, 1.05, "#3c9153"), (52, 1.05, "#3c9153"), (-26, 1.2, "#4fae62"), (26, 1.2, "#4fae62"), (0, 1.25, "#66c578")]),
+          path("M83 322H121L115 351H89Z", "#e3d5b8"), path("M108 322H121L115 351H106Z", "#c4b28c"), rect(79, 317, 46, 8, "#f0e4ca", 4)]
     # cat on a cushion
-    o += [px(129, 77, 32, 5, "#3f6fa8"), px(131, 76, 28, 1, "#5b8cc6"), px(131, 82, 28, 1, "#2b4d78"), '<g class="cat">',
-          sprite(133, 67, CAT, {"g": "#8b929b", "d": "#5d646d", "w": "#f1f1ee", "k": "#23282d", "p": "#f08ca0"}), "</g>"]
+    o += ['<ellipse cx="735" cy="410" rx="84" ry="7" fill="#000" opacity=".25"/>', rect(655, 381, 160, 29, "#3566a0", 14), rect(655, 379, 160, 22, "#4d83c4", 11),
+          path("M672 384C705 381 765 381 798 384", stroke="#7aa8de", w=2), cat()]
     for i in range(3):
-        o.append(f'<text class="z" style="animation-delay:{i*1.4}s" x="{(134-i*1.5)*U:g}" y="{65*U}" font-size="{14+i*3}" font-weight="700" fill="#fff">z</text>')
-    say = f"Pixel room. Window: {label}. Monitor: latest commits, newest “{commits[0][2]}”. Books: {', '.join(langs)}. A cat is asleep."
+        o.append(f'<text class="z" style="animation-delay:{i*1.4}s" x="{668-i*7}" y="328" font-size="{14+i*3}" font-weight="700" fill="#fff">z</text>')
+    say = f"My room. Window: {label}. Monitor: latest commits, newest “{commits[0][2]}”. Books: {', '.join(langs)}. A cat is asleep."
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 440" width="840" height="440" role="img" aria-label="{escape(say, {'"': "&quot;"})}" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
-<style>rect{{shape-rendering:crispEdges}}{css}
-@keyframes tw{{50%{{opacity:.2}}}}.tw{{animation:tw 4s steps(3) infinite}}
-@keyframes cl{{from{{transform:translateX(-30px)}}to{{transform:translateX(215px)}}}}.cl{{animation:cl 60s linear infinite}}
+<style>{css}
+@keyframes tw{{50%{{opacity:.2}}}}.tw{{animation:tw 4s ease-in-out infinite}}
+@keyframes cl{{from{{transform:translateX(-35px)}}to{{transform:translateX(215px)}}}}.cl{{animation:cl 60s linear infinite}}
 @keyframes rain{{to{{transform:translateY(110px)}}}}.rain{{animation:rain .7s linear infinite}}
-@keyframes flash{{0%,92%,95%,100%{{opacity:0}}93%,96%{{opacity:.7}}}}.flash{{opacity:0;animation:flash 9s linear infinite}}
+@keyframes flash{{0%,92%,95%,100%{{opacity:0}}93%,96%{{opacity:1}}}}.flash{{opacity:0;animation:flash 9s linear infinite}}
 @keyframes fog{{50%{{transform:translateX(45px)}}}}.fog{{animation:fog 30s ease-in-out infinite}}
 @keyframes rays{{to{{transform:rotate(360deg)}}}}.rays{{animation:rays 40s linear infinite}}
 @keyframes glow{{50%{{transform:scale(1.3);opacity:.12}}}}.glow{{opacity:.35;animation:glow 5s ease-in-out infinite}}
 @keyframes shoot{{0%,90%{{opacity:0;transform:none}}91%{{opacity:1}}96%,100%{{opacity:0;transform:translate(-130px,65px)}}}}.shoot{{opacity:0;animation:shoot 12s linear infinite}}
 @keyframes dust{{0%{{opacity:0;transform:none}}50%{{opacity:.8}}100%{{opacity:0;transform:translate(30px,-12px)}}}}.dust{{opacity:0;animation:dust 7s linear infinite}}
-@keyframes led{{50%{{opacity:.25}}}}.led{{animation:led 2s steps(2) infinite}}
-@keyframes neon{{0%,40%,43%,100%{{opacity:1}}41.5%{{opacity:.55}}}}.neon{{filter:drop-shadow(0 0 7px #ff4fa0);animation:neon 11s linear infinite}}
+@keyframes led{{50%{{opacity:.35}}}}.led{{animation:led 3s ease-in-out infinite}}
+@keyframes neon{{0%,40%,43%,100%{{opacity:1}}41.5%{{opacity:.55}}}}.neon{{animation:neon 11s linear infinite}}
 @keyframes steam{{0%{{opacity:0;transform:none}}40%{{opacity:.6}}100%{{opacity:0;transform:translateY(-16px)}}}}.steam{{opacity:0;animation:steam 2.6s linear infinite}}
-@keyframes cat{{50%{{transform:scaleY(1.05)}}}}.cat{{transform-origin:0 385px;animation:cat 4s ease-in-out infinite}}
+@keyframes cat{{50%{{transform:scaleY(1.035)}}}}.cat{{transform-origin:0 388px;animation:cat 4s ease-in-out infinite}}
 @keyframes z{{0%{{opacity:0;transform:none}}25%{{opacity:.9}}100%{{opacity:0;transform:translate(-14px,-26px)}}}}.z{{opacity:0;animation:z 4.2s linear infinite}}
 @media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>
-<defs><clipPath id="win"><rect x="40" y="60" width="170" height="160"/></clipPath><clipPath id="scrn"><rect x="285" y="90" width="270" height="135"/></clipPath><clipPath id="card"><rect width="840" height="440" rx="10"/></clipPath></defs>
+<defs>{gradient("wall", ["#1f5560", "#153d46"])}{gradient("floor", ["#7a4b29", "#92603a"])}{gradient("wood", ["#b1794a", "#80502c"])}{gradient("screen", ["#12303a", "#0b1c24"])}
+<radialGradient id="lit"><stop offset="0" stop-color="#5fd6e8" stop-opacity=".2"/><stop offset="1" stop-color="#5fd6e8" stop-opacity="0"/></radialGradient>
+<radialGradient id="eye" cx=".6"><stop offset="0" stop-color="#ee8a3c"/><stop offset=".6" stop-color="#cc5522"/><stop offset="1" stop-color="#7f2a12"/></radialGradient>
+<clipPath id="disc"><circle cx="720" cy="54" r="30"/></clipPath><clipPath id="win"><rect x="40" y="60" width="170" height="160" rx="3"/></clipPath><clipPath id="scrn"><rect x="285" y="93" width="270" height="131"/></clipPath><clipPath id="card"><rect width="840" height="440" rx="10"/></clipPath></defs>
 <g clip-path="url(#card)">{"".join(o)}</g>
 </svg>'''
 
