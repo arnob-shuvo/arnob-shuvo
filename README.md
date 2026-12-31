@@ -1,3 +1,5 @@
+<img src="profile/cards/room.svg" alt="Animated pixel room: the window shows Dhaka's weather, the monitor scrolls my latest commits, each book is a language I use, and a cat sleeps on its cushion" width="100%">
+
 ## Hi, I'm Shuvo Datta 👋
 
 Computer Science & Engineering undergraduate at **BRAC University**, with interests in Software Engineering, Artificial Intelligence, Machine Learning, and Cybersecurity.
