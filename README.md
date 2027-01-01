@@ -28,3 +28,5 @@ Computer Science & Engineering undergraduate at **BRAC University**, with intere
 *Turning ideas into reality.*
 
 <img src="profile/cards/projects-v2.svg" alt="Animated card: my research interests, eight projects, and my GitHub contributions in the last year" width="100%">
+
+<img src="profile/cards/city.svg" alt="Night city drawn from my GitHub year: each plot is one day, and days with more contributions get taller buildings" width="100%">
