@@ -2,6 +2,8 @@
 
 ## Hi, I'm Shuvo Datta 👋
 
+![Profile views](https://komarev.com/ghpvc/?username=arnob-shuvo&label=Profile%20views&color=1a8fa3&style=flat)
+
 Computer Science & Engineering undergraduate at **BRAC University**, with interests in Software Engineering, Artificial Intelligence, Machine Learning, and Cybersecurity.
 
 ### 🔬 Research Interests
